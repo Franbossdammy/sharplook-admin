@@ -111,6 +111,14 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClos
     }
   };
 
+  // Vendors who uploaded an ID before KYC verification existed have no real
+  // status (the database reads it as 'not_submitted'). Treat them as awaiting
+  // review so admins can approve them instead of making them re-verify.
+  const isLegacyKyc = (u: any) =>
+    !!u?.vendorProfile?.documents?.idCard &&
+    (!u?.vendorProfile?.kycStatus || u.vendorProfile.kycStatus === 'not_submitted');
+  const kycNeedsReview = (u: any) => u?.vendorProfile?.kycStatus === 'pending' || isLegacyKyc(u);
+
   const handleToggleKycEditAccess = async (allow: boolean) => {
     if (!userDetails) return;
     setKycActionLoading(true);
@@ -696,12 +704,15 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClos
                     {/* KYC Status Badge */}
                     <div className="flex items-center gap-3 mb-4">
                       {(() => {
-                        const status = userDetails.vendorProfile?.kycStatus || 'not_submitted';
+                        const status = isLegacyKyc(userDetails)
+                          ? 'legacy'
+                          : userDetails.vendorProfile?.kycStatus || 'not_submitted';
                         const config = {
                           approved: { bg: 'bg-green-100', text: 'text-green-800', icon: <CheckCircle className="w-4 h-4 mr-1.5" />, label: 'Approved' },
                           pending: { bg: 'bg-amber-100', text: 'text-amber-800', icon: <Clock className="w-4 h-4 mr-1.5" />, label: 'Pending Review' },
                           rejected: { bg: 'bg-red-100', text: 'text-red-800', icon: <XCircle className="w-4 h-4 mr-1.5" />, label: 'Rejected' },
                           not_submitted: { bg: 'bg-gray-100', text: 'text-gray-600', icon: <AlertCircle className="w-4 h-4 mr-1.5" />, label: 'Not Submitted' },
+                          legacy: { bg: 'bg-amber-100', text: 'text-amber-800', icon: <Clock className="w-4 h-4 mr-1.5" />, label: 'Submitted before KYC — needs review' },
                         }[status] || { bg: 'bg-gray-100', text: 'text-gray-600', icon: <AlertCircle className="w-4 h-4 mr-1.5" />, label: 'Not Submitted' };
                         return (
                           <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium ${config.bg} ${config.text}`}>
@@ -735,7 +746,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ user, onClos
                     {/* KYC Action Buttons */}
                     <div className="space-y-3">
                       {/* Approve / Reject — shown when pending */}
-                      {userDetails.vendorProfile?.kycStatus === 'pending' && !showRejectInput && (
+                      {kycNeedsReview(userDetails) && !showRejectInput && (
                         <div className="flex gap-3">
                           <button
                             onClick={handleApproveKyc}
