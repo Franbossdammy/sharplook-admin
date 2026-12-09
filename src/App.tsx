@@ -28,6 +28,7 @@ import { BlogPage } from './pages/BlogPage';
 import { AppSettingsPage } from './pages/AppSettingsPage';
 import { WalletTopUpPage } from './pages/WalletTopUpPage';
 import { PromoPage } from './pages/PromoPage';
+import { EmailMarketingPage } from './pages/EmailMarketingPage';
 
 // Protected Route Component
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -345,6 +346,18 @@ const AppRoutes: React.FC = () => {
             <MainLayout>
               <RoleBasedRoute allowedRoles={['admin', 'financial_admin']}>
                 <PromoPage />
+              </RoleBasedRoute>
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path={ROUTES.EMAIL_MARKETING}
+        element={
+          <ProtectedRoute>
+            <MainLayout>
+              <RoleBasedRoute allowedRoles={['admin']}>
+                <EmailMarketingPage />
               </RoleBasedRoute>
             </MainLayout>
           </ProtectedRoute>

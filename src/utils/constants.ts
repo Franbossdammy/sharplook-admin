@@ -130,6 +130,17 @@ export const API_ENDPOINTS = {
   PROMO_ADMIN_UPDATE: (id: string) => `/promo/admin/${id}`,
   PROMO_ADMIN_PAUSE: (id: string) => `/promo/admin/${id}/pause`,
   PROMO_ADMIN_STATS: (id: string) => `/promo/admin/${id}/stats`,
+
+  // Email marketing (admin)
+  EMAIL_CAMPAIGNS: '/email-campaigns',
+  EMAIL_CAMPAIGN: (id: string) => `/email-campaigns/${id}`,
+  EMAIL_CAMPAIGN_VARIABLES: '/email-campaigns/variables',
+  EMAIL_CAMPAIGN_PREVIEW: '/email-campaigns/preview',
+  EMAIL_CAMPAIGN_AUDIENCE: '/email-campaigns/audience',
+  EMAIL_CAMPAIGN_DUPLICATE: (id: string) => `/email-campaigns/${id}/duplicate`,
+  EMAIL_CAMPAIGN_TEST: (id: string) => `/email-campaigns/${id}/test`,
+  EMAIL_CAMPAIGN_SEND: (id: string) => `/email-campaigns/${id}/send`,
+  EMAIL_CAMPAIGN_CANCEL: (id: string) => `/email-campaigns/${id}/cancel`,
 } as const;
 
 // Storage Keys
@@ -166,6 +177,7 @@ export const ROUTES = {
   BLOG: '/blog',
   APP_SETTINGS: '/app-settings',
   PROMO: '/promo',
+  EMAIL_MARKETING: '/email-marketing',
 } as const;
 
 // Pagination
