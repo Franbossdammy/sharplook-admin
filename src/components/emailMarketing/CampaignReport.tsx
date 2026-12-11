@@ -12,11 +12,13 @@ interface Props {
   campaignId: string;
   onBack: () => void;
   onDuplicated: (id: string) => void;
+  /** Open another campaign's report (used after sending to the people who missed it) */
+  onOpenReport: (id: string) => void;
 }
 
 const fmt = (d?: string) => (d ? new Date(d).toLocaleString() : '—');
 
-export const CampaignReport: React.FC<Props> = ({ campaignId, onBack, onDuplicated }) => {
+export const CampaignReport: React.FC<Props> = ({ campaignId, onBack, onDuplicated, onOpenReport }) => {
   const [detail, setDetail] = useState<CampaignDetail | null>(null);
   const [preview, setPreview] = useState<EmailPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +69,29 @@ export const CampaignReport: React.FC<Props> = ({ campaignId, onBack, onDuplicat
       else await load();
     } catch (e) {
       setError(errorMessage(e, 'Could not cancel'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Sends straight away to the people this campaign didn't reach, then shows the new campaign's progress
+  const sendToMissed = async (count: number) => {
+    if (!window.confirm(`Send this email now to the ${count} ${count === 1 ? 'person' : 'people'} who didn't get it? Nobody who already got it will be emailed again.`)) return;
+    setBusy(true);
+    let newId: string | null = null;
+    try {
+      const copy = await emailCampaignService.duplicate(campaignId, true);
+      newId = copy.data._id;
+      await emailCampaignService.send(newId);
+      onOpenReport(newId);
+    } catch (e) {
+      if (newId) {
+        // The draft exists but sending failed: open it so the problem can be fixed there
+        window.alert(`${errorMessage(e, 'Could not send')}\n\nThe draft for these people was saved, opening it now.`);
+        onDuplicated(newId);
+      } else {
+        setError(errorMessage(e, 'Could not send to the people who missed it'));
+      }
     } finally {
       setBusy(false);
     }
@@ -147,12 +172,12 @@ export const CampaignReport: React.FC<Props> = ({ campaignId, onBack, onDuplicat
           )}
           {canSendRest && (
             <button
-              onClick={() => duplicate(true)}
+              onClick={() => sendToMissed(missedCount)}
               disabled={busy}
               className="flex items-center gap-2 px-3 py-2 text-sm bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
-              title="Makes a new draft that goes only to the people who didn't get this email"
+              title="Sends this email now, only to the people who didn't get it"
             >
-              <Send className="w-4 h-4" /> Send to the {missedCount} who missed it
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Send to the {missedCount} who missed it
             </button>
           )}
           <button
@@ -179,8 +204,8 @@ export const CampaignReport: React.FC<Props> = ({ campaignId, onBack, onDuplicat
       {c.lastError && ((c.status === 'sending' && !hitLimit) || c.status === 'failed') && <Banner kind="error">{c.lastError}</Banner>}
       {canSendRest && (
         <Banner kind="info">
-          {missedCount} {missedCount === 1 ? 'person' : 'people'} didn't get this email. Use <b>Send to the {missedCount} who missed it</b> to
-          make a new draft for just them, then check it and press Send. Nobody gets it twice.
+          {missedCount} {missedCount === 1 ? 'person' : 'people'} didn't get this email. Press <b>Send to the {missedCount} who missed it</b> to
+          send it to just them right away. Nobody gets it twice.
         </Banner>
       )}
       {c.status === 'scheduled' && (

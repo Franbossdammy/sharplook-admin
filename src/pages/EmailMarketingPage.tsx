@@ -25,7 +25,7 @@ export const EmailMarketingPage: React.FC = () => {
   const openList = () => setParams({});
 
   if (editId) return <CampaignEditor key={editId} campaignId={editId} onBack={openList} onSent={openReport} />;
-  if (reportId) return <CampaignReport key={reportId} campaignId={reportId} onBack={openList} onDuplicated={openEditor} />;
+  if (reportId) return <CampaignReport key={reportId} campaignId={reportId} onBack={openList} onDuplicated={openEditor} onOpenReport={openReport} />;
   return <CampaignList onEdit={openEditor} onReport={openReport} />;
 };
 
