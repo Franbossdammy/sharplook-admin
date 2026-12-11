@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Copy, Loader2, StopCircle, CheckCircle2, XCircle, Clock, Users, MinusCircle } from 'lucide-react';
+import { ArrowLeft, Copy, Loader2, StopCircle, Send, CheckCircle2, XCircle, Clock, Users, MinusCircle } from 'lucide-react';
 import {
   emailCampaignService,
   errorMessage,
@@ -72,10 +72,10 @@ export const CampaignReport: React.FC<Props> = ({ campaignId, onBack, onDuplicat
     }
   };
 
-  const duplicate = async () => {
+  const duplicate = async (onlyMissed = false) => {
     setBusy(true);
     try {
-      const res = await emailCampaignService.duplicate(campaignId);
+      const res = await emailCampaignService.duplicate(campaignId, onlyMissed);
       onDuplicated(res.data._id);
     } catch (e) {
       setError(errorMessage(e, 'Could not duplicate'));
@@ -105,6 +105,11 @@ export const CampaignReport: React.FC<Props> = ({ campaignId, onBack, onDuplicat
   const total = c.stats.total || progress.pending + progress.sent + progress.failed + progress.skipped;
   const done = progress.sent + progress.failed + progress.skipped;
   const pct = total ? Math.round((done / total) * 100) : 0;
+
+  // People this campaign never reached (not counting those who unsubscribed or were removed)
+  const missedCount = detail.missed ?? failures.filter((f) => !/unsubscribed|removed/i.test(f.error || '')).length;
+  const canSendRest = (c.status === 'cancelled' || c.status === 'sent' || c.status === 'failed') && missedCount > 0;
+  const hitLimit = /limit|quota/i.test(c.lastError || '');
 
   const cards = [
     { label: 'Recipients', value: total, icon: Users, cls: 'text-gray-900' },
@@ -140,8 +145,18 @@ export const CampaignReport: React.FC<Props> = ({ campaignId, onBack, onDuplicat
               {c.status === 'scheduled' ? 'Cancel schedule' : 'Stop sending'}
             </button>
           )}
+          {canSendRest && (
+            <button
+              onClick={() => duplicate(true)}
+              disabled={busy}
+              className="flex items-center gap-2 px-3 py-2 text-sm bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
+              title="Makes a new draft that goes only to the people who didn't get this email"
+            >
+              <Send className="w-4 h-4" /> Send to the {missedCount} who missed it
+            </button>
+          )}
           <button
-            onClick={duplicate}
+            onClick={() => duplicate()}
             disabled={busy}
             className="flex items-center gap-2 px-3 py-2 text-sm border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50"
           >
@@ -155,7 +170,19 @@ export const CampaignReport: React.FC<Props> = ({ campaignId, onBack, onDuplicat
           {error}
         </Banner>
       )}
-      {c.lastError && (c.status === 'sending' || c.status === 'failed') && <Banner kind="error">{c.lastError}</Banner>}
+      {c.lastError && c.status === 'sending' && hitLimit && (
+        <Banner kind="info">
+          The daily sending limit was reached. Leave this running: it carries on by itself when the limit resets. Pressing
+          "Stop sending" would skip everyone who hasn't got it yet.
+        </Banner>
+      )}
+      {c.lastError && ((c.status === 'sending' && !hitLimit) || c.status === 'failed') && <Banner kind="error">{c.lastError}</Banner>}
+      {canSendRest && (
+        <Banner kind="info">
+          {missedCount} {missedCount === 1 ? 'person' : 'people'} didn't get this email. Use <b>Send to the {missedCount} who missed it</b> to
+          make a new draft for just them, then check it and press Send. Nobody gets it twice.
+        </Banner>
+      )}
       {c.status === 'scheduled' && (
         <Banner kind="info">
           Scheduled for <b>{fmt(c.scheduledAt)}</b>. The audience is worked out at that moment, so new sign-ups who match will be

@@ -76,6 +76,8 @@ export interface CampaignDetail {
   campaign: EmailCampaign;
   progress: { pending: number; sent: number; failed: number; skipped: number };
   failures: Array<{ _id: string; email: string; status: string; error?: string; updatedAt: string }>;
+  /** How many people this campaign never reached (excludes unsubscribed/removed) */
+  missed?: number;
 }
 
 type Res<T> = { success: boolean; message: string; data: T };
@@ -99,8 +101,12 @@ class EmailCampaignService {
   remove(id: string) {
     return apiService.delete<Res<null>>(API_ENDPOINTS.EMAIL_CAMPAIGN(id));
   }
-  duplicate(id: string) {
-    return apiService.post<Res<EmailCampaign>>(API_ENDPOINTS.EMAIL_CAMPAIGN_DUPLICATE(id));
+  /** onlyMissed: the copy goes only to people the original didn't reach */
+  duplicate(id: string, onlyMissed = false) {
+    return apiService.post<Res<EmailCampaign>>(
+      API_ENDPOINTS.EMAIL_CAMPAIGN_DUPLICATE(id),
+      onlyMissed ? { onlyMissed: true } : undefined
+    );
   }
   variables() {
     return apiService.get<Res<MarketingVariable[]>>(API_ENDPOINTS.EMAIL_CAMPAIGN_VARIABLES);
